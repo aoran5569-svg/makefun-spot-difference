@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take! — Spot the Difference</title>
+<style>
+  :root {
+    --ink: #f4f1ea;
+    --muted: #b9b4c9;
+    --panel: rgba(255, 255, 255, 0.07);
+    --panel-edge: rgba(255, 255, 255, 0.14);
+    --accent: #ffb35c;
+    --good: #4ade80;
+    --bad: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 520px at 18% -8%, rgba(122, 95, 168, 0.5), transparent 60%),
+      radial-gradient(820px 500px at 88% -4%, rgba(42, 111, 151, 0.45), transparent 60%),
+      radial-gradient(700px 600px at 50% 115%, rgba(228, 87, 46, 0.28), transparent 62%),
+      linear-gradient(165deg, #141830 0%, #1d1b38 52%, #241a38 100%);
+    padding: 10px 16px 8px;
+  }
+  #app { max-width: 1264px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-mark { position: relative; width: 46px; height: 34px; flex: none; }
+  .logo-mark::before, .logo-mark::after {
+    content: ""; position: absolute; top: 2px; width: 30px; height: 30px;
+    border-radius: 50%; border: 4px solid var(--accent);
+  }
+  .logo-mark::before { left: 0; }
+  .logo-mark::after { right: 0; border-color: #7fd8c9; mix-blend-mode: screen; }
+  h1 { font-size: 27px; margin: 0; letter-spacing: 0.4px; line-height: 1; }
+  h1 .bang { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 3px; letter-spacing: 1.6px; text-transform: uppercase; }
+
+  nav#levels { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+  button {
+    font: inherit; color: var(--ink); cursor: pointer;
+    background: var(--panel); border: 1px solid var(--panel-edge);
+    border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover { background: rgba(255,255,255,0.14); transform: translateY(-1px); }
+  button:active { transform: translateY(0) scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: default; transform: none; }
+  button.active { background: var(--accent); color: #2a1c10; border-color: transparent; }
+  button.primary { background: linear-gradient(180deg, #ffc478, #f59e4c); color: #2a1c10; border-color: transparent; }
+  .level-btn .stars { color: #ffd66e; font-size: 12px; margin-left: 5px; letter-spacing: 1px; }
+  button.active .stars { color: #8a5a10; }
+  #score-box { text-align: right; min-width: 92px; }
+  #score-box .label { font-size: 11px; letter-spacing: 1.8px; color: var(--muted); text-transform: uppercase; }
+  #score { font-size: 26px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+
+  #hud {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 10px 0 9px; padding: 8px 14px;
+    background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 16px;
+  }
+  #level-title { font-size: 17.5px; font-weight: 800; white-space: nowrap; }
+  #level-tagline { color: var(--muted); font-size: 12.5px; max-width: 310px; }
+  #counter { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  #pips { display: flex; gap: 5px; }
+  .pip {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2.4px solid rgba(255,255,255,0.55); position: relative;
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+  .pip.found { background: var(--good); border-color: var(--good); transform: scale(1.12); }
+  .pip.found::after {
+    content: "✓"; position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 10px; font-weight: 900; color: #0d2b18;
+  }
+  #remaining { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  #remaining b { color: var(--accent); font-size: 22px; }
+  #timer-wrap { display: flex; align-items: center; gap: 9px; }
+  #timer-bar-outer { width: 104px; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #timer-bar { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #4ade80, #a3e635); transition: width 0.2s linear; }
+  #timer-bar.low { background: linear-gradient(90deg, #fb7185, #f43f5e); }
+  #timer-text { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 58px; }
+  #timer-text.low { color: var(--bad); animation: pulse 0.9s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.14); } }
+  #mistakes { color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  #mistakes b { color: var(--bad); }
+  .hud-buttons { display: flex; gap: 7px; }
+  .hud-buttons button { padding: 7px 11px; font-size: 13.5px; }
+
+  #panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative; }
+  .panel-frame {
+    background: rgba(10, 10, 26, 0.55); border: 1px solid var(--panel-edge);
+    border-radius: 18px; padding: 8px 8px 4px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.42);
+  }
+  .panel-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 1px 6px 6px; font-size: 12px; letter-spacing: 2px; font-weight: 800;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .panel-label .hint-text { letter-spacing: 0.4px; text-transform: none; font-weight: 600; color: #8f8aa8; }
+  canvas.scene {
+    display: block; width: 100%; aspect-ratio: 6 / 5; border-radius: 12px;
+    cursor: crosshair; touch-action: manipulation; background: #1c2342;
+  }
+
+  footer {
+    display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between;
+    color: var(--muted); font-size: 13px; padding: 8px 4px 0;
+  }
+  footer b { color: var(--ink); }
+  kbd {
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+    border-bottom-width: 2.4px; border-radius: 5px; padding: 1px 5px;
+  }
+
+  #overlay {
+    position: fixed; inset: 0; display: none; place-items: center;
+    background: rgba(12, 10, 28, 0.42); backdrop-filter: blur(1.5px); z-index: 10; padding: 18px;
+  }
+  #overlay.show { display: grid; }
+  .card {
+    max-width: 560px; width: 100%; text-align: center;
+    background: linear-gradient(175deg, #2b2750, #1e1b3d);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 24px;
+    padding: 30px 36px 26px; box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+    animation: card-in 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes card-in { from { transform: translateY(16px) scale(0.96); opacity: 0; } }
+  .card h2 { margin: 0 0 6px; font-size: 34px; }
+  .card p { color: var(--muted); margin: 6px 0; line-height: 1.5; }
+  .card .big-stars { font-size: 46px; letter-spacing: 8px; color: #ffd66e; text-shadow: 0 4px 18px rgba(255,190,60,0.45); }
+  .card .big-stars .dim { color: rgba(255,255,255,0.22); text-shadow: none; }
+  .breakdown { margin: 16px auto 6px; max-width: 340px; text-align: left; font-size: 15px; }
+  .breakdown div { display: flex; justify-content: space-between; padding: 4.5px 2px; border-bottom: 1px dashed rgba(255,255,255,0.14); }
+  .breakdown div:last-child { border-bottom: none; font-weight: 800; font-size: 17px; }
+  .found-list { text-align: left; margin: 14px auto 4px; max-width: 400px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+  .found-list li::marker { color: var(--good); }
+  .card .buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .card .buttons button { padding: 11px 22px; font-size: 16px; }
+  .howto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 4px; }
+  .howto div { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px 10px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+  .howto b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 860px) {
+    #panels { grid-template-columns: 1fr; }
+    #counter { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark" aria-hidden="true"></div>
+      <div>
+        <h1>Double Take<span class="bang">!</span></h1>
+        <div class="subtitle">Spot the difference</div>
+      </div>
+    </div>
+    <nav id="levels" aria-label="Choose a scene"></nav>
+    <div id="score-box">
+      <div class="label">Score</div>
+      <div id="score">0</div>
+    </div>
+  </header>
+
+  <section id="hud" aria-label="Game status">
+    <div>
+      <div id="level-title">Harbor Morning</div>
+      <div id="level-tagline"></div>
+    </div>
+    <div id="counter" aria-label="Differences remaining">
+      <div id="pips"></div>
+      <div id="remaining"><b>5</b> to find</div>
+    </div>
+    <div id="timer-wrap" aria-label="Time left">
+      <div id="timer-bar-outer"><div id="timer-bar"></div></div>
+      <div id="timer-text">2:30</div>
+    </div>
+    <div id="mistakes">Mistakes <b>0</b></div>
+    <div class="hud-buttons">
+      <button id="hint-btn" type="button">💡 Hint <span id="hint-count">(3)</span></button>
+      <button id="pause-btn" type="button">⏸ Pause</button>
+      <button id="restart-btn" type="button">↺ Restart</button>
+      <button id="mute-btn" type="button" aria-label="Toggle sound">🔊</button>
+    </div>
+  </section>
+
+  <main id="panels">
+    <div class="panel-frame">
+      <div class="panel-label"><span>Original</span><span class="hint-text">click a difference in either picture</span></div>
+      <canvas id="panel-left" class="scene" width="1200" height="1000" aria-label="Original picture"></canvas>
+    </div>
+    <div class="panel-frame">
+      <div class="panel-label"><span>Changed</span><span class="hint-text" id="changed-count"></span></div>
+      <canvas id="panel-right" class="scene" width="1200" height="1000" aria-label="Changed picture"></canvas>
+    </div>
+  </main>
+
+  <footer>
+    <div><b>How to play:</b> the right picture hides a handful of changes. Click each one — on either side — before the clock runs out. Wrong clicks cost 5 seconds.</div>
+    <div><kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>←↑↓→</kbd> + <kbd>Enter</kbd> keyboard hunt · <kbd>Tab</kbd> switch picture · <kbd>M</kbd> mute</div>
+  </footer>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+
+<div id="overlay" role="dialog" aria-modal="true"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
